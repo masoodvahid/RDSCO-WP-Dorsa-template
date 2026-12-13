@@ -118,14 +118,18 @@ function rdsco_inject_update( $value, bool $may_fetch ) {
 add_filter( 'pre_set_site_transient_update_themes', fn( $value ) => rdsco_inject_update( $value, true ) );
 add_filter( 'site_transient_update_themes', fn( $value ) => rdsco_inject_update( $value, false ) );
 
-// "Check again" on Dashboard → Updates also refreshes the GitHub cache.
+// "Check again" on Dashboard → Updates also refreshes the GitHub cache. Core runs its own theme
+// check (wp_update_themes) on this hook at priority 10 and skips it if the last check was under a
+// minute ago, so clear both caches first: the check on the same page load then asks GitHub again.
 add_action(
 	'load-update-core.php',
 	function () {
 		if ( isset( $_GET['force-check'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 			delete_site_transient( RDSCO_GH_TRANSIENT );
+			delete_site_transient( 'update_themes' );
 		}
-	}
+	},
+	1
 );
 
 // Authenticate downloads from GitHub when a token is configured.
