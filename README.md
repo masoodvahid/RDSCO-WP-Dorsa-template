@@ -15,7 +15,7 @@ The front page is built from core blocks with these classes (all editable in the
 
 | Class on a Group block | Section |
 |---|---|
-| `rds-showcase rds-deep` | dark hero; holds `[rds_slab_inspection variant="hero"]` |
+| `rds-showcase rds-deep` | dark hero; holds `[rds_slab_inspection variant="hero"]` (rotates slab, plate and conveyor belt; `scenes="belt"` limits it) |
 | `rds-proof rds-deep` | customer names (`rds-proof__names` list) and `rds-stat` figures |
 | `rds-band` (+ `rds-band--surface`, `rds-deep`) | section with large spacing; `rds-head` = chip + title on the left, lead on the right |
 | `rds-how__grid` › `rds-how__steps` › `rds-how__step` | how-it-works steps; each step's image is shown in a sticky panel on desktop |
@@ -24,6 +24,19 @@ The front page is built from core blocks with these classes (all editable in the
 | `rds-kpis` › `rds-kpi` | outcome figures |
 | `rds-duo`, `rds-svc` › `rds-svc__item` | services list next to `[rds_documents]` |
 | `rds-bigcta rds-deep` | closing call to action (the footer band is hidden on that page) |
+| `rds-band--tight-top`, `rds-band--tight-bottom` | less space where two bands meet |
+
+## Section classes added in 1.3
+
+| Class | Use |
+|---|---|
+| `rds-slogan` | paragraph under a heading, set as a tagline |
+| `rds-goals` › `rds-goal rds-i-NAME` (heading + paragraph) | numbered goals with a large moving shape; title and text swap sides on every other row |
+| `rds-story` (list, `<strong>year</strong> text` per item) | timeline with a centre line that fills while scrolling |
+| `rds-logos` | row of customer logos (image blocks) or names (list items) |
+| `rds-sys` › `rds-sys__item` (heading with a link + paragraph) | systems of a solution stage, each card linked to its product |
+
+Goal icons: `rds-i-recycle`, `rds-i-leaf`, `rds-i-trend` plus the existing `rds-i-*` icons.
 
 Data-driven parts: `[rds_product_families style="bento"]` (uses each family's **Tagline**, set under Products → Product families) and `[rds_solutions style="preview" featured="steel"]`. When the front page starts with `rds-showcase`, the header sits transparent over the hero.
 

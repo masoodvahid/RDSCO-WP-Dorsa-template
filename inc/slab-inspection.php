@@ -1,11 +1,13 @@
 <?php
 /**
- * [rds_slab_inspection] — looping slab inspection animation (canvas, no libraries).
+ * [rds_slab_inspection] — looping inspection animation (canvas, no libraries). Rotates between
+ * hot slabs with side laser sensors for width and thickness, steel plate and a conveyor belt.
  *
  * Attributes (all optional):
  *   eyebrow, title, text   Small heading block above the animation.
  *   note                   Caption under the animation.
  *   variant                "hero" drops the top rule and spacing, for use inside the showcase hero.
+ *   scenes                 Comma list of slab, plate, belt (default: all three, in that order).
  *
  * The script loads only on pages that use the shortcode. Canvas labels are passed
  * through __() so a translation plugin can translate them.
@@ -40,8 +42,9 @@ add_shortcode(
 				'eyebrow' => '',
 				'title'   => '',
 				'text'    => '',
-				'note'    => __( 'Illustrative simulation. Slab IDs, defects and values are generated for demonstration.', 'rdsco' ),
+				'note'    => __( 'Illustrative simulation. IDs, defects and values are generated for demonstration.', 'rdsco' ),
 				'variant' => '',
+				'scenes'  => '',
 			),
 			$atts,
 			'rds_slab_inspection'
@@ -55,7 +58,7 @@ add_shortcode(
 			'grade'      => __( 'GRADE', 'rdsco' ),
 			'severity'   => __( 'Defect severity', 'rdsco' ),
 			'reject'     => __( 'Reject limit', 'rdsco' ),
-			'position'   => __( 'Position from slab head', 'rdsco' ),
+			'position'   => __( 'Position from head', 'rdsco' ),
 			'scanned'    => __( 'SCANNED', 'rdsco' ),
 			'defects'    => __( 'DEFECTS', 'rdsco' ),
 			'qi'         => __( 'QUALITY INDEX', 'rdsco' ),
@@ -71,12 +74,31 @@ add_shortcode(
 			'scale'      => __( 'Scale patch', 'rdsco' ),
 			'slag'       => __( 'Slag inclusion', 'rdsco' ),
 			'pin'        => __( 'Pinholes', 'rdsco' ),
+			'qSlab'      => __( 'SLAB · SURFACE & SIZE', 'rdsco' ),
+			'qPlate'     => __( 'STEEL PLATE · SURFACE', 'rdsco' ),
+			'qBelt'      => __( 'CONVEYOR BELT · CONDITION', 'rdsco' ),
+			'width'      => __( 'WIDTH', 'rdsco' ),
+			'thickness'  => __( 'THICKNESS', 'rdsco' ),
+			'qiShort'    => __( 'QI', 'rdsco' ),
+			'length'     => __( 'LENGTH', 'rdsco' ),
+			'scratch'    => __( 'Scratch', 'rdsco' ),
+			'rollmark'   => __( 'Roll mark', 'rdsco' ),
+			'pscale'     => __( 'Rolled-in scale', 'rdsco' ),
+			'edgecrack'  => __( 'Edge crack', 'rdsco' ),
+			'hole'       => __( 'Hole', 'rdsco' ),
+			'lamin'      => __( 'Lamination', 'rdsco' ),
+			'rip'        => __( 'Longitudinal rip', 'rdsco' ),
+			'edgedmg'    => __( 'Edge damage', 'rdsco' ),
+			'wear'       => __( 'Cover wear', 'rdsco' ),
+			'splice'     => __( 'Splice fault', 'rdsco' ),
+			'puncture'   => __( 'Puncture', 'rdsco' ),
+			'object'     => __( 'Embedded object', 'rdsco' ),
 		);
 
 		$heading_id = wp_unique_id( 'rds-slab-' );
 		ob_start();
 		?>
-		<div class="rds-slab<?php echo $atts['variant'] ? ' rds-slab--' . esc_attr( sanitize_html_class( $atts['variant'] ) ) : ''; ?>" data-rds-slab data-i18n="<?php echo esc_attr( wp_json_encode( $i18n ) ); ?>">
+		<div class="rds-slab<?php echo $atts['variant'] ? ' rds-slab--' . esc_attr( sanitize_html_class( $atts['variant'] ) ) : ''; ?>"<?php echo $atts['scenes'] ? ' data-scenes="' . esc_attr( preg_replace( '/[^a-z,]/', '', strtolower( $atts['scenes'] ) ) ) . '"' : ''; ?> data-rds-slab data-i18n="<?php echo esc_attr( wp_json_encode( $i18n ) ); ?>">
 			<?php if ( $atts['eyebrow'] || $atts['title'] || $atts['text'] ) : ?>
 				<div class="rds-slab__head">
 					<?php if ( $atts['eyebrow'] ) : ?>
@@ -91,7 +113,7 @@ add_shortcode(
 				</div>
 			<?php endif; ?>
 			<div class="rds-slab__stage">
-				<canvas role="img" aria-label="<?php esc_attr_e( 'Animation: hot steel slabs move along a roller table under a DORSA inspection gantry. As each slab is scanned, its surface defects are outlined and a live quality chart is drawn, ending with a grade for the slab.', 'rdsco' ); ?>"></canvas>
+				<canvas role="img" aria-label="<?php esc_attr_e( 'Animation: hot steel slabs, steel plate and a conveyor belt move under a Dorsa Vision inspection gantry. Side laser sensors measure each slab\'s width and thickness; surface defects are outlined and a live quality chart is drawn, ending with a grade for each piece.', 'rdsco' ); ?>"></canvas>
 			</div>
 			<div class="rds-slab__controls">
 				<?php if ( $atts['note'] ) : ?>

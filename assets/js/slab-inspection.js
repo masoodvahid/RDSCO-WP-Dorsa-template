@@ -1,7 +1,9 @@
 /*
  * RDSCo slab inspection animation — [rds_slab_inspection].
- * Hot slabs travel along a roller table in a dimetric view, pass an inspection gantry,
- * defects are revealed and a live quality chart grades each slab. Vanilla canvas, no libraries.
+ * Products travel along a line in a dimetric view, pass an inspection gantry, defects are
+ * revealed and a live quality chart grades each piece. The scene rotates between hot slabs
+ * (with side laser sensors measuring width and thickness), steel plate and a conveyor belt.
+ * Vanilla canvas, no libraries.
  * Pauses off-screen and in hidden tabs; shows a still frame for prefers-reduced-motion.
  */
 (function () {
@@ -9,12 +11,40 @@
 
   var DEFAULT_TEXT = {
     quality: 'SURFACE QUALITY', scanning: 'SCANNING', grade: 'GRADE', severity: 'Defect severity',
-    reject: 'Reject limit', position: 'Position from slab head', scanned: 'SCANNED', defects: 'DEFECTS',
+    reject: 'Reject limit', position: 'Position from head', scanned: 'SCANNED', defects: 'DEFECTS',
     qi: 'QUALITY INDEX', last: 'LAST SLABS', defect1: 'defect', defectN: 'defects', inspecting: 'INSPECTING',
     pause: 'Pause animation', play: 'Play animation',
     lcrack: 'Longitudinal crack', tcrack: 'Transverse crack', corner: 'Corner crack',
-    scale: 'Scale patch', slag: 'Slag inclusion', pin: 'Pinholes'
+    scale: 'Scale patch', slag: 'Slag inclusion', pin: 'Pinholes',
+    qSlab: 'SLAB · SURFACE & SIZE', qPlate: 'STEEL PLATE · SURFACE', qBelt: 'CONVEYOR BELT · CONDITION',
+    width: 'WIDTH', thickness: 'THICKNESS', qiShort: 'QI', length: 'LENGTH',
+    scratch: 'Scratch', rollmark: 'Roll mark', pscale: 'Rolled-in scale', edgecrack: 'Edge crack', hole: 'Hole', lamin: 'Lamination',
+    rip: 'Longitudinal rip', edgedmg: 'Edge damage', wear: 'Cover wear', splice: 'Splice fault', puncture: 'Puncture', object: 'Embedded object'
   };
+
+  /*
+   * Scenes. Defect shapes: l = along the length, t = across, e = at an edge, p = patch, d = dots.
+   * T scales the piece thickness, gap the space between pieces, speed the line speed.
+   */
+  var SHAPES = {
+    lcrack: 'l', tcrack: 't', corner: 'e', scale: 'p', slag: 'd', pin: 'd',
+    scratch: 'l', rollmark: 'p', pscale: 'p', edgecrack: 'e', hole: 'd', lamin: 'l',
+    rip: 'l', edgedmg: 'e', wear: 'p', splice: 't', puncture: 'd', object: 'd'
+  };
+  var MODES = [
+    { key: 'slab', title: 'qSlab', prefix: 'SLB-26-', serial: 1184, len: [8.6, 11.8], gap: 0.32, T: 1, speed: 1, dims: true,
+      types: ['lcrack', 'tcrack', 'corner', 'scale', 'slag', 'pin'], side: ['#7d2a16', '#5e1f10'], glow: 'rgba(255,110,40,.42)', ink: 'rgba(70,16,8,.42)' },
+    { key: 'plate', title: 'qPlate', prefix: 'PLT-26-', serial: 3071, len: [12, 18], gap: 0.2, T: 0.45, speed: 1.25,
+      types: ['scratch', 'rollmark', 'pscale', 'edgecrack', 'hole', 'lamin'], side: ['#55626f', '#3f4a56'], glow: null, ink: 'rgba(28,36,46,.62)' },
+    { key: 'belt', title: 'qBelt', prefix: 'BLT-S', serial: 412, len: [20, 30], gap: 0, T: 0.55, speed: 1.1,
+      types: ['rip', 'edgedmg', 'wear', 'splice', 'puncture', 'object'], side: ['#2a3039', '#1f242b'], glow: null, ink: 'rgba(12,14,18,.92)' }
+  ];
+  var SCENE_ITEMS = 3, SCENE_HOLD = 1.8, FADE = 0.5;
+  function scenesFor(root) {
+    var want = (root.getAttribute('data-scenes') || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    var list = MODES.filter(function (m) { return !want.length || want.indexOf(m.key) >= 0; });
+    return list.length ? list : MODES;
+  }
 
   function init(root) {
   var L = DEFAULT_TEXT;
@@ -29,8 +59,12 @@
     sky: '#9fc3ec', gold: '#d6a63a', ok: '#2fa36b', bad: '#e5484d', muted: '#a9b8cc',
     faint: 'rgba(255,255,255,.08)', font: getComputedStyle(root).fontFamily || 'sans-serif'
   };
-  var TYPES = ['lcrack', 'tcrack', 'corner', 'scale', 'slag', 'pin'].map(function (k) { return { key: k, label: L[k] }; });
   var REJECT = 0.65;
+  var SCENES = scenesFor(root);
+  var modeIx = 0, mode = SCENES[0], sceneDone = 0, switching = 0, fadeIn = 0;
+  function typesOf(m) { return m.types.map(function (k) { return { key: k, label: L[k], shape: SHAPES[k] }; }); }
+  var TYPES = typesOf(mode);
+  function setMode(i) { modeIx = i % SCENES.length; mode = SCENES[modeIx]; TYPES = typesOf(mode); sceneDone = 0; }
 
   /*
    * Track space: u runs along the roller table (u = 0 under the scanner, growing towards the
@@ -183,7 +217,7 @@
       defects.push({
         type: type,
         u: rand(0.08, 0.92),
-        v: type.key === 'corner' ? pick([0.08, 0.92]) : rand(0.2, 0.8),
+        v: type.shape === 'e' ? pick([0.08, 0.92]) : rand(0.2, 0.8),
         size: Math.round(rand(14, 120)),
         sev: Math.random() < 0.22 ? rand(0.66, 0.92) : rand(0.18, 0.6)
       });
@@ -195,7 +229,8 @@
       defects.forEach(function (d) { s += d.sev * Math.exp(-Math.pow((x - d.u) / 0.012, 2)); });
       signal.push(clamp(s, 0, 1));
     }
-    var slab = { id: 'SLB-26-' + (serial++), lenM: Math.round(rand(8.6, 11.8) * 10) / 10, u: u, defects: defects, signal: signal, done: false };
+    var slab = { id: mode.prefix + (serial++), lenM: Math.round(rand(mode.len[0], mode.len[1]) * 10) / 10, u: u, defects: defects, signal: signal, done: false };
+    if (mode.dims) { slab.wMm = Math.round(rand(1250, 1850) / 10) * 10; slab.tMm = Math.round(rand(200, 250)); }
     slab.qi = qualityIndex(slab, 1);
     slab.grade = slab.qi >= 95 ? 'A' : slab.qi >= 88 ? 'B' : 'C';
     slab.tex = texture(slab);
@@ -214,25 +249,39 @@
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     var g = c.getContext('2d');
     g.scale(dpr, dpr);
+    var stops = {
+      slab: ['#8a2f19', '#c9532d', '#e06a33', '#c24d2b', '#93341c'],
+      plate: ['#56636f', '#7f8d9c', '#a3b1bf', '#83919f', '#525e6a'],
+      belt: ['#39414c', '#4b5562', '#56616f', '#4b5562', '#363e48']
+    }[mode.key];
     var base = g.createLinearGradient(0, 0, 0, h);
-    base.addColorStop(0, '#8a2f19'); base.addColorStop(0.25, '#c9532d'); base.addColorStop(0.55, '#e06a33');
-    base.addColorStop(0.85, '#c24d2b'); base.addColorStop(1, '#93341c');
+    [0, 0.25, 0.55, 0.85, 1].forEach(function (o, i) { base.addColorStop(o, stops[i]); });
     g.fillStyle = base; g.fillRect(0, 0, w, h);
-    var ends = g.createLinearGradient(0, 0, w, 0);
-    ends.addColorStop(0, 'rgba(40,10,6,.45)'); ends.addColorStop(0.06, 'rgba(40,10,6,0)');
-    ends.addColorStop(0.94, 'rgba(40,10,6,0)'); ends.addColorStop(1, 'rgba(40,10,6,.45)');
-    g.fillStyle = ends; g.fillRect(0, 0, w, h);
-    for (var i = 0; i < w * h / 24; i++) {
-      g.fillStyle = Math.random() < 0.5 ? 'rgba(60,14,6,.17)' : 'rgba(255,175,95,.10)';
-      g.fillRect(Math.random() * w, Math.random() * h, rand(1, 3), rand(1, 2));
+    if (mode.key === 'slab') {
+      var ends = g.createLinearGradient(0, 0, w, 0);
+      ends.addColorStop(0, 'rgba(40,10,6,.45)'); ends.addColorStop(0.06, 'rgba(40,10,6,0)');
+      ends.addColorStop(0.94, 'rgba(40,10,6,0)'); ends.addColorStop(1, 'rgba(40,10,6,.45)');
+      g.fillStyle = ends; g.fillRect(0, 0, w, h);
+      for (var i = 0; i < w * h / 24; i++) {
+        g.fillStyle = Math.random() < 0.5 ? 'rgba(60,14,6,.17)' : 'rgba(255,175,95,.10)';
+        g.fillRect(Math.random() * w, Math.random() * h, rand(1, 3), rand(1, 2));
+      }
+    } else {
+      // Rolling or wear streaks along the length.
+      for (var k = 0; k < w * h / 60; k++) {
+        g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,' + (mode.key === 'plate' ? '.07' : '.035') + ')' : 'rgba(0,0,0,' + (mode.key === 'plate' ? '.07' : '.12') + ')';
+        g.fillRect(Math.random() * w, Math.random() * h, rand(8, 46), 1);
+      }
+      if (mode.key === 'belt') { g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, 2, h); g.fillRect(0, 3, w, 1); g.fillRect(0, h - 4, w, 1); }
     }
     slab.defects.forEach(function (d) {
       var dx = w * (1 - d.u), dy = h * d.v, px = clamp(d.size / 1000 / slab.lenM * w * 6, 10, 70);
-      g.strokeStyle = 'rgba(70,16,8,.42)'; g.fillStyle = 'rgba(70,16,8,.30)'; g.lineWidth = 1.3;
+      g.strokeStyle = mode.ink; g.fillStyle = mode.ink; g.lineWidth = mode.key === 'belt' ? 1.8 : 1.3;
+      if (mode.key === 'belt' && d.type.shape === 'p') g.fillStyle = 'rgba(190,200,214,.28)';
       g.beginPath();
-      if (d.type.key === 'lcrack') { g.moveTo(dx - px / 2, dy); for (var a = 0; a <= 6; a++) g.lineTo(dx - px / 2 + a * px / 6, dy + rand(-1.4, 1.4)); g.stroke(); }
-      else if (d.type.key === 'tcrack' || d.type.key === 'corner') { var len = Math.min(px, h * 0.3); g.moveTo(dx, dy - len / 2); for (var b = 0; b <= 5; b++) g.lineTo(dx + rand(-1.4, 1.4), dy - len / 2 + b * len / 5); g.stroke(); }
-      else if (d.type.key === 'scale') { g.ellipse(dx, dy, Math.max(6, px / 2), Math.max(4, px / 4), 0.3, 0, Math.PI * 2); g.fill(); }
+      if (d.type.shape === 'l') { g.moveTo(dx - px / 2, dy); for (var a = 0; a <= 6; a++) g.lineTo(dx - px / 2 + a * px / 6, dy + rand(-1.4, 1.4)); g.stroke(); }
+      else if (d.type.shape === 't' || d.type.shape === 'e') { var len = Math.min(px, h * 0.3); g.moveTo(dx, dy - len / 2); for (var b = 0; b <= 5; b++) g.lineTo(dx + rand(-1.4, 1.4), dy - len / 2 + b * len / 5); g.stroke(); }
+      else if (d.type.shape === 'p') { g.ellipse(dx, dy, Math.max(6, px / 2), Math.max(4, px / 4), 0.3, 0, Math.PI * 2); g.fill(); }
       else { for (var q = 0; q < 7; q++) { var ex = dx + rand(-7, 7), ey = dy + rand(-5, 5); g.moveTo(ex, ey); g.arc(ex, ey, rand(0.8, 1.8), 0, Math.PI * 2); } g.fill(); }
     });
     return c;
@@ -241,14 +290,16 @@
   // Detection frame of a defect, in track space.
   function frameOf(s, d) {
     var px = clamp(d.size / 1000 / s.lenM * G.L * 6, 10, 70);
-    var bw = d.type.key === 'lcrack' ? px + 12 : d.type.key === 'tcrack' || d.type.key === 'corner' ? 18 : 28;
-    var bh = d.type.key === 'tcrack' || d.type.key === 'corner' ? Math.min(px, G.h * 0.3) + 12 : 20;
+    var sh = d.type.shape;
+    var bw = sh === 'l' ? px + 12 : sh === 't' || sh === 'e' ? 18 : 28;
+    var bh = sh === 't' || sh === 'e' ? Math.min(px, G.h * 0.3) + 12 : 20;
     var cu = s.u + G.L * (1 - d.u), cv = G.h * d.v;
     return { u: cu - bw / 2, v: cv - bh / 2, w: bw, h: bh, cu: cu, cv: cv };
   }
 
   function seed() {
-    slabs = []; history = []; serial = 1184;
+    slabs = []; history = []; serial = mode.serial;
+    G.gap = G.L * mode.gap;
     for (var i = 0; i < 3; i++) { var h0 = makeSlab(0); h0.done = true; history.unshift(h0); }
     var mid = makeSlab(-G.L * 0.62);
     slabs.push(mid);
@@ -264,15 +315,29 @@
 
   function update(dt) {
     t += dt;
-    slabs.forEach(function (s) { s.u += G.speed * dt; });
+    slabs.forEach(function (s) { s.u += G.speed * mode.speed * dt; });
     var tail = slabs[slabs.length - 1];
     while (tail.u > G.uMin - G.L - G.gap) { tail = makeSlab(tail.u - G.gap - G.L); slabs.push(tail); }
     slabs = slabs.filter(function (s) { return s.u < G.uMax; });
     slabs.forEach(function (s) {
       var p = progressOf(s);
       if (p > 0 && p < 1 && current !== s) current = s;
-      if (p >= 1 && !s.done) { s.done = true; history.unshift(s); history = history.slice(0, 5); }
+      if (p >= 1 && !s.done) {
+        s.done = true; history.unshift(s); history = history.slice(0, 5);
+        if (++sceneDone >= SCENE_ITEMS && !switching && SCENES.length > 1) switching = SCENE_HOLD + FADE;
+      }
     });
+    // Next scene: hold on the last grade, fade out, swap, fade in.
+    var o = 1;
+    if (switching) {
+      switching = Math.max(0, switching - dt);
+      o = Math.min(1, switching / FADE);
+      if (!switching) { setMode(modeIx + 1); seed(); fadeIn = FADE; o = 0; }
+    } else if (fadeIn) {
+      fadeIn = Math.max(0, fadeIn - dt);
+      o = 1 - fadeIn / FADE;
+    }
+    canvas.style.opacity = o < 1 ? o.toFixed(3) : '';
   }
 
   /* ---------------- drawing helpers ---------------- */
@@ -318,17 +383,16 @@
 
     // Visible sides: the near long side and the tail end (both extruded downwards).
     screenSpace();
-    var a = P(u0, G.h), b = P(u1, G.h), c = P(u0, 0);
-    poly([a, b, down(b, G.T), down(a, G.T)]);
-    ctx.fillStyle = '#7d2a16'; ctx.fill();
-    poly([c, a, down(a, G.T), down(c, G.T)]);
-    ctx.fillStyle = '#5e1f10'; ctx.fill();
+    var a = P(u0, G.h), b = P(u1, G.h), c = P(u0, 0), T = Math.max(2, G.T * mode.T);
+    poly([a, b, down(b, T), down(a, T)]);
+    ctx.fillStyle = mode.side[0]; ctx.fill();
+    poly([c, a, down(a, T), down(c, T)]);
+    ctx.fillStyle = mode.side[1]; ctx.fill();
 
     // Top face with heat glow.
     trackSpace();
     ctx.save();
-    ctx.shadowColor = 'rgba(255,110,40,.42)';
-    ctx.shadowBlur = 28;
+    if (mode.glow) { ctx.shadowColor = mode.glow; ctx.shadowBlur = 28; }
     ctx.drawImage(s.tex, u0, 0, G.L, G.h);
     ctx.restore();
 
@@ -402,6 +466,62 @@
     });
   }
 
+  /*
+   * Side laser sensors (slab scene): two heads on stands, upstream of the gantry, measure the
+   * slab's edges; width and thickness appear in a tag and in the chart once the head has passed.
+   */
+  function sensorU() { return -Math.min(120, G.L * 0.3); }
+  function atSensor() {
+    var su = sensorU();
+    for (var i = 0; i < slabs.length; i++) { var s = slabs[i]; if (s.u <= su && s.u + G.L >= su) return s; }
+    return null;
+  }
+  function measured(s) { return s && (s.done || s.u + G.L >= sensorU()); }
+  function sensorHead(v) {
+    var base = P(sensorU(), v), h = G.wide ? 30 : 22;
+    ctx.fillStyle = '#0d2c52'; ctx.fillRect(base.x - 4, base.y - 2, 8, 4);
+    ctx.fillStyle = '#2a5f99'; ctx.fillRect(base.x - 1.5, base.y - h, 3, h);
+    var hg = ctx.createLinearGradient(0, base.y - h - 9, 0, base.y - h + 3);
+    hg.addColorStop(0, '#3577bf'); hg.addColorStop(1, '#1b4f8c');
+    ctx.fillStyle = hg; rr(base.x - 8, base.y - h - 9, 16, 12, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1; ctx.stroke();
+    G.sensorBoxes.push({ l: base.x - 10, t: base.y - h - 11, r: base.x + 10, b: base.y + 2 });
+    return { x: base.x, y: base.y - h - 3 };
+  }
+  function drawSensors() {
+    G.sensorBoxes = [];
+    if (!mode.dims) return;
+    screenSpace();
+    var s = atSensor(), su = sensorU(), pulse = 0.7 + 0.3 * Math.sin(t * 18);
+    [[-34, 0], [G.h + 34, G.h]].forEach(function (pair) {
+      var head = sensorHead(pair[0]);
+      if (!s) return;
+      var edge = P(su, pair[1]);
+      edge = down(edge, Math.max(2, G.T * mode.T) / 2);
+      ctx.strokeStyle = 'rgba(255,70,70,' + (0.22 * pulse).toFixed(3) + ')'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(head.x, head.y); ctx.lineTo(edge.x, edge.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,120,120,' + (0.85 * pulse).toFixed(3) + ')'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(head.x, head.y); ctx.lineTo(edge.x, edge.y); ctx.stroke();
+      ctx.fillStyle = '#ffd2d2'; ctx.beginPath(); ctx.arc(edge.x, edge.y, 2.4, 0, Math.PI * 2); ctx.fill();
+    });
+    if (!s) return;
+    // Width line across the slab at the sensors.
+    var w0 = P(su, 0), w1 = P(su, G.h);
+    ctx.strokeStyle = 'rgba(255,200,200,.55)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(w0.x, w0.y); ctx.lineTo(w1.x, w1.y); ctx.stroke(); ctx.setLineDash([]);
+    // Reading tag under the near sensor.
+    var str = 'W ' + fmt(s.wMm) + ' mm · T ' + s.tMm + ' mm';
+    ctx.font = '600 11px ' + C.font;
+    var tw = ctx.measureText(str).width + 14, near = P(su, G.h + 34);
+    var box = { l: clamp(near.x - tw / 2, 4, G.W - tw - 4), t: near.y + 12, r: 0, b: 0 };
+    box.r = box.l + tw; box.b = box.t + 20;
+    if (avoided(box)) return;
+    ctx.fillStyle = 'rgba(7,26,51,.92)'; rr(box.l, box.t, tw, 20, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,120,120,.6)'; ctx.stroke();
+    text(str, box.l + 7, box.t + 14, 11, 600, '#ffdede');
+  }
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
   function post(v) {
     var base = P(0, v), top = down(base, -G.post), w = 7;
     var g = ctx.createLinearGradient(base.x - w, 0, base.x + w, 0);
@@ -463,7 +583,9 @@
     var tag = L.inspecting;
     ctx.font = '600 10px ' + C.font;
     var tw = ctx.measureText(tag).width + 26, tx = mid.x - hw / 2 - 12 - tw, ty = mid.y - 9;
-    if (tx < 4 || avoided({ l: tx, t: ty, r: tx + tw, b: ty + 18 })) tx = mid.x + hw / 2 + 10;
+    var tagBox = function (x) { return { l: x, t: ty, r: x + tw, b: ty + 18 }; };
+    var blocked = function (x) { return avoided(tagBox(x)) || (G.sensorBoxes || []).some(function (b) { return hit(b, tagBox(x)); }); };
+    if (tx < 4 || blocked(tx)) tx = mid.x + hw / 2 + 10;
     G.headTop = { x: mid.x, y: mid.y - hh / 2 - 2 };
     ctx.fillStyle = 'rgba(7,26,51,.9)'; rr(tx, ty, tw, 18, 9); ctx.fill();
     ctx.fillStyle = C.ok; ctx.beginPath(); ctx.arc(tx + 10, ty + 9, 3.2, 0, Math.PI * 2); ctx.fill();
@@ -523,7 +645,7 @@
     var s = current, p = s ? (s.done ? 1 : progressOf(s)) : 0;
     var plotX = X + 20, plotW = W - 40;
 
-    text(L.quality, plotX, Y + 26, 11, 600, C.sky, 'left', 1.3);
+    text(L[mode.title] || L.quality, plotX, Y + 26, 11, 600, C.sky, 'left', 1.3);
     if (s) text(s.id + ' · ' + s.lenM.toFixed(1) + ' m', plotX, Y + 46, G.mobile ? 15 : 17, 600, '#fff');
     var bx = plotX + plotW, by = Y + 18;
     if (s && s.done) {
@@ -571,8 +693,14 @@
 
     var ky = bottom + (G.mobile ? 44 : 46);
     var found = s ? s.defects.filter(function (d) { return d.u <= p; }).length : 0;
-    var kpis = [[L.scanned, s ? (s.lenM * p).toFixed(1) + ' / ' + s.lenM.toFixed(1) + ' m' : '—'], [L.defects, String(found)], [L.qi, (s ? qualityIndex(s, p) : 100).toFixed(1)]];
-    var cw = plotW / 3;
+    var qi = (s ? qualityIndex(s, p) : 100).toFixed(1), kpis;
+    if (mode.dims) {
+      var m = measured(s);
+      kpis = [[L.width, m ? fmt(s.wMm) + ' mm' : '—'], [L.thickness, m ? s.tMm + ' mm' : '—'], [L.defects, String(found)], [L.qiShort, qi]];
+    } else {
+      kpis = [[L.scanned, s ? (s.lenM * p).toFixed(1) + ' / ' + s.lenM.toFixed(1) + ' m' : '—'], [L.defects, String(found)], [L.qi, qi]];
+    }
+    var cw = plotW / kpis.length;
     kpis.forEach(function (k, i) {
       text(k[0], plotX + i * cw, ky, 10, 600, C.muted, 'left', 1.1);
       text(k[1], plotX + i * cw, ky + 22, G.mobile ? 15 : 18, 600, '#fff');
@@ -602,6 +730,7 @@
     drawGantryBack();
     // Far slabs (upper right) first so nearer ones overlap them correctly.
     slabs.slice().sort(function (a, b) { return b.u - a.u; }).forEach(drawSlab);
+    drawSensors();
     fadeEdges();
     drawGantryFront();
     drawLabels();
@@ -619,7 +748,7 @@
     if (running && visible) requestAnimationFrame(frame); else last = 0;
   }
   function start() { if (running && visible) { last = 0; requestAnimationFrame(frame); } }
-  function reset() { layout(); seed(); draw(); }
+  function reset() { layout(); switching = 0; fadeIn = 0; canvas.style.opacity = ''; seed(); draw(); }
 
   toggle.addEventListener('click', function () {
     running = !running;
