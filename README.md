@@ -46,6 +46,10 @@ Data-driven parts: `[rds_product_families style="bento"]` (uses each family's **
 - `[rds_solutions style="cards"]`: industries as separate icon cards. The icon comes from the solution's badge.
 - `rds-kpis rds-figures` › `rds-kpi`: large headline figures side by side.
 
+## Added in 1.5
+
+- `[rds_value_chain]`: animated steel value chain for a dark band (`rds-band rds-deep`). Stages, systems and product links are set in `rdsco_value_chain_stages()` in `inc/value-chain.php`; a system without a product page shows without a link.
+
 ## Updates from GitHub
 
 `style.css` declares `Update URI: https://github.com/masoodvahid/RDSCO-WP-Dorsa-template`. The theme reads the latest GitHub release and offers it in **Dashboard → Updates** (cached 6 hours; "Check again" refreshes it).

@@ -22,6 +22,7 @@ require RDSCO_DIR . '/inc/shortcodes.php';
 require RDSCO_DIR . '/inc/contact-form.php';
 require RDSCO_DIR . '/inc/updater.php';
 require RDSCO_DIR . '/inc/slab-inspection.php';
+require RDSCO_DIR . '/inc/value-chain.php';
 
 // One-time project seeding (only active while the /setup folder exists).
 if ( is_dir( RDSCO_DIR . '/setup' ) ) {
