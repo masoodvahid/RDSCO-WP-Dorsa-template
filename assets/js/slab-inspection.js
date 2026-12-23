@@ -571,12 +571,12 @@
 
     // Camera head in the middle of the beam.
     var mid = { x: (farTop.x + nearTop.x) / 2, y: (farTop.y + nearTop.y) / 2 };
-    var hw = G.wide ? 64 : 50, hh = G.wide ? 22 : 18;
+    var hw = G.wide ? 94 : 80, hh = G.wide ? 22 : 18;
     var hg = ctx.createLinearGradient(0, mid.y - hh / 2, 0, mid.y + hh / 2);
     hg.addColorStop(0, '#2a6db6'); hg.addColorStop(1, '#174a86');
     ctx.fillStyle = hg; rr(mid.x - hw / 2, mid.y - hh / 2, hw, hh, 4); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.stroke();
-    text('DORSA', mid.x, mid.y + 3.5, G.wide ? 9 : 8, 700, 'rgba(255,255,255,.92)', 'center', 1.5);
+    text('Dorsa Vision', mid.x, mid.y + 3.5, G.wide ? 10 : 9, 700, 'rgba(255,255,255,.92)', 'center', 0.6);
     for (var i = -2; i <= 2; i++) { ctx.fillStyle = 'rgba(230,245,255,' + (0.6 + 0.4 * pulse).toFixed(2) + ')'; ctx.fillRect(mid.x + i * (hw / 6) - 3, mid.y + hh / 2 - 3, 6, 2); }
 
     // Status tag.

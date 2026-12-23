@@ -296,14 +296,9 @@ function rdsco_industry_preview( array $solutions, string $featured ): string {
 		$mark     = str_starts_with( $badge, 'icon:' ) ? rdsco_icon( sanitize_key( substr( $badge, 5 ) ) ) : esc_html( $badge ? explode( ':', $badge )[0] : '' );
 		$products = rdsco_listed_products( $s );
 
+		// Only the industry's own featured image: a product photo from another industry would mislead.
 		$img_id = (int) get_post_thumbnail_id( $s );
-		foreach ( $products as $p ) {
-			if ( $img_id ) {
-				break;
-			}
-			$img_id = (int) get_post_thumbnail_id( $p );
-		}
-		$img = $img_id ? wp_get_attachment_image(
+		$img    = $img_id ? wp_get_attachment_image(
 			$img_id,
 			'rds-card',
 			false,

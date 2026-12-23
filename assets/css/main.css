@@ -1174,6 +1174,15 @@ ul.rds-timeline, ol.rds-timeline { list-style: none; padding: 0; }
 .rds-drawer summary svg { background: rgba(255,255,255,.7); }
 .rds-header.is-open::before { background: rgba(255,255,255,.8); }
 
+/* The open search bar lies over the page instead of pushing it down, which left a white strip behind
+   the transparent header at the top of the home page (v1.3.2). Its height is fixed so the header can
+   take exactly that much back. */
+.rds-header { --rds-search-h: 81px; }
+.rds-search { box-sizing: border-box; height: var(--rds-search-h); }
+.rds-search[hidden] { display: none; }
+.rds-header:has(> .rds-search:not([hidden])) { margin-block-end: calc(-1 * var(--rds-search-h)); }
+.rds-header--overlay:has(> .rds-search:not([hidden])) { margin-block-end: calc(-1 * (var(--rds-header-h) + var(--rds-search-h))); }
+
 /* No backdrop-filter support: solid surfaces. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .rds-header::before { background: rgba(255,255,255,.98); }
@@ -1182,7 +1191,7 @@ ul.rds-timeline, ol.rds-timeline { list-style: none; padding: 0; }
 
 /* Desktop: the bar is limited to the content width, with rounded ends (v1.2.2). */
 @media (min-width: 1101px) {
-  .rds-header { border-block-end: 0; }
+  .rds-header { --rds-search-h: 68px; border-block-end: 0; }
   .rds-header.is-scrolled { box-shadow: none; }
   .rds-header__inner { padding-block-start: 6px; }
   .rds-header::before {
