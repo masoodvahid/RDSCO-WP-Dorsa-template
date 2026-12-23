@@ -35,5 +35,8 @@ defined( 'ABSPATH' ) || exit;
     <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M15 4a5 5 0 0 0-5.6 6.6L3.5 16.5a2.1 2.1 0 0 0 3 3l5.9-5.9A5 5 0 0 0 20 9l-3 1-3-3z"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
     <symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21c-4 0-6.5-2.6-6.5-6 0-3.5 3-5.5 3.5-9 2 1.3 3 3 3 5 1-.6 1.7-1.7 2-3 2 2 3.5 4.3 3.5 7 0 3.4-2.5 6-5.5 6z"/></symbol>
+    <symbol id="i-coil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="12" rx="5" ry="8"/><ellipse cx="8" cy="12" rx="2" ry="3.4"/><path d="M8 4h8c2.8 0 5 3.6 5 8s-2.2 8-5 8H8"/></symbol>
+    <symbol id="i-cable" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14M5 21h14M7 3v18M17 3v18M7 8l10-2.5M7 12l10-2.5M7 16l10-2.5M7 20l10-2.5"/></symbol>
+    <symbol id="i-ingot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5h7L18 11H6z"/><path d="M4.5 13h6L12.5 19h-10z"/><path d="M13.5 13h6l2 6h-6.5"/></symbol>
   </defs>
 </svg>

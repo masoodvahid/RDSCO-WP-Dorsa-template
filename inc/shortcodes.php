@@ -4,8 +4,8 @@
  *
  * [rds_product_families style="cards|bento"]   Product family tiles (taxonomy).
  * [rds_products slugs="a,b" category="x" columns="2|3|4" limit="12" exclude="id"]
- * [rds_solutions featured="first|slug" style="grid|preview"]
- *                                              Industry grid, or a list with an image preview panel.
+ * [rds_solutions featured="first|slug" style="grid|cards|preview"]
+ *                                              Industry grid, icon cards, or a list with an image preview panel.
  * [rds_documents]                              Datasheets attached to products.
  * [rds_contact_card]                           Company details from the Customizer.
  * [rds_contact_form]                           See inc/contact-form.php.
@@ -137,6 +137,9 @@ add_shortcode(
 		}
 		if ( 'preview' === $atts['style'] ) {
 			return rdsco_industry_preview( $solutions, $atts['featured'] );
+		}
+		if ( 'cards' === $atts['style'] ) {
+			return rdsco_industry_cards( $solutions );
 		}
 		$out = '<div class="rds-ind-grid">';
 		foreach ( $solutions as $i => $s ) {
@@ -343,4 +346,32 @@ function rdsco_industry_preview( array $solutions, string $featured ): string {
 	}
 
 	return '<div class="rds-industries" data-rds-industries><ul class="rds-industries__list">' . $list . '</ul><div class="rds-industries__panel">' . $panels . '</div></div>';
+}
+
+/**
+ * Industries as separate icon cards. Metals carry an element badge ("Fe:26") elsewhere on the site;
+ * here they get an icon so all cards read the same.
+ *
+ * @param WP_Post[] $solutions Solution posts in menu order.
+ */
+function rdsco_industry_cards( array $solutions ): string {
+	$metals = array(
+		'Fe' => 'coil',
+		'Cu' => 'cable',
+		'Al' => 'ingot',
+	);
+	$out    = '<div class="rds-icards">';
+	foreach ( $solutions as $s ) {
+		$badge = trim( (string) get_post_meta( $s->ID, 'rds_badge', true ) );
+		$icon  = str_starts_with( $badge, 'icon:' ) ? sanitize_key( substr( $badge, 5 ) ) : ( $metals[ explode( ':', $badge )[0] ] ?? 'chip' );
+		$out  .= sprintf(
+			'<article class="rds-icard"><span class="rds-icard__ico">%1$s</span><h3><a href="%2$s">%3$s</a></h3><p>%4$s</p><span class="rds-icard__go">%5$s</span></article>',
+			rdsco_icon( $icon ),
+			esc_url( get_permalink( $s ) ),
+			esc_html( get_the_title( $s ) ),
+			esc_html( get_the_excerpt( $s ) ),
+			rdsco_icon( 'arrow', 'rds-flip' )
+		);
+	}
+	return $out . '</div>';
 }

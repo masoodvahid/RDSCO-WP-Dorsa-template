@@ -95,6 +95,16 @@ add_shortcode(
 			'object'     => __( 'Embedded object', 'rdsco' ),
 		);
 
+		// Scene switcher, in the script's scene order.
+		$labels = array(
+			'slab'  => __( 'Slab', 'rdsco' ),
+			'plate' => __( 'Steel plate', 'rdsco' ),
+			'belt'  => __( 'Conveyor belt', 'rdsco' ),
+		);
+		$wanted = array_filter( array_map( 'trim', explode( ',', strtolower( $atts['scenes'] ) ) ) );
+		$scenes = $wanted ? array_intersect_key( $labels, array_flip( $wanted ) ) : $labels;
+		$scenes = $scenes ? $scenes : $labels;
+
 		$heading_id = wp_unique_id( 'rds-slab-' );
 		ob_start();
 		?>
@@ -118,6 +128,15 @@ add_shortcode(
 			<div class="rds-slab__controls">
 				<?php if ( $atts['note'] ) : ?>
 					<p class="rds-slab__note"><?php echo esc_html( $atts['note'] ); ?></p>
+				<?php endif; ?>
+				<?php if ( count( $scenes ) > 1 ) : ?>
+					<div class="rds-slab__nav" role="group" aria-label="<?php esc_attr_e( 'Animation scenes', 'rdsco' ); ?>">
+						<button class="rds-slab__step" type="button" data-step="-1" aria-label="<?php esc_attr_e( 'Previous scene', 'rdsco' ); ?>"><?php echo rdsco_icon( 'arrow', 'rds-slab__prev' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
+						<?php foreach ( $scenes as $key => $label ) : ?>
+							<button class="rds-slab__scene" type="button" data-scene="<?php echo esc_attr( $key ); ?>" aria-pressed="<?php echo array_key_first( $scenes ) === $key ? 'true' : 'false'; ?>"><?php echo esc_html( $label ); ?></button>
+						<?php endforeach; ?>
+						<button class="rds-slab__step" type="button" data-step="1" aria-label="<?php esc_attr_e( 'Next scene', 'rdsco' ); ?>"><?php echo rdsco_icon( 'arrow' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></button>
+					</div>
 				<?php endif; ?>
 				<button class="rds-slab__btn" type="button" aria-pressed="false"><?php esc_html_e( 'Pause animation', 'rdsco' ); ?></button>
 			</div>

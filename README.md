@@ -40,6 +40,12 @@ Goal icons: `rds-i-recycle`, `rds-i-leaf`, `rds-i-trend` plus the existing `rds-
 
 Data-driven parts: `[rds_product_families style="bento"]` (uses each family's **Tagline**, set under Products → Product families) and `[rds_solutions style="preview" featured="steel"]`. When the front page starts with `rds-showcase`, the header sits transparent over the hero.
 
+## Added in 1.4
+
+- `[rds_slab_inspection]` has a scene switcher (previous / next, one button per scene, swipe on touch screens).
+- `[rds_solutions style="cards"]`: industries as separate icon cards. The icon comes from the solution's badge.
+- `rds-kpis rds-figures` › `rds-kpi`: large headline figures side by side.
+
 ## Updates from GitHub
 
 `style.css` declares `Update URI: https://github.com/masoodvahid/RDSCO-WP-Dorsa-template`. The theme reads the latest GitHub release and offers it in **Dashboard → Updates** (cached 6 hours; "Check again" refreshes it).

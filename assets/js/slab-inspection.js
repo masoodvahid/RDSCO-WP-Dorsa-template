@@ -64,7 +64,28 @@
   var modeIx = 0, mode = SCENES[0], sceneDone = 0, switching = 0, fadeIn = 0;
   function typesOf(m) { return m.types.map(function (k) { return { key: k, label: L[k], shape: SHAPES[k] }; }); }
   var TYPES = typesOf(mode);
-  function setMode(i) { modeIx = i % SCENES.length; mode = SCENES[modeIx]; TYPES = typesOf(mode); sceneDone = 0; }
+  function setMode(i) { modeIx = i % SCENES.length; mode = SCENES[modeIx]; TYPES = typesOf(mode); sceneDone = 0; markScene(modeIx); }
+
+  /* Scene switcher: previous / next and one button per scene. A choice fades to the scene right away. */
+  var nav = root.querySelector('.rds-slab__nav');
+  var sceneBtns = nav ? nav.querySelectorAll('[data-scene]') : [];
+  var nextIx = null;
+  function markScene(i) {
+    Array.prototype.forEach.call(sceneBtns, function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-scene') === SCENES[i].key)); });
+  }
+  function goTo(i) {
+    i = (i + SCENES.length) % SCENES.length;
+    if (i === (nextIx === null ? modeIx : nextIx)) return;
+    markScene(i);
+    if (running && visible) {
+      nextIx = i; switching = switching ? Math.min(switching, FADE) : FADE; fadeIn = 0;
+      return;
+    }
+    // Paused: show the scene as a still frame.
+    nextIx = null; switching = 0; fadeIn = 0; canvas.style.opacity = '';
+    setMode(i); seed(); draw();
+  }
+  function step(d) { goTo((nextIx === null ? modeIx : nextIx) + d); }
 
   /*
    * Track space: u runs along the roller table (u = 0 under the scanner, growing towards the
@@ -332,7 +353,7 @@
     if (switching) {
       switching = Math.max(0, switching - dt);
       o = Math.min(1, switching / FADE);
-      if (!switching) { setMode(modeIx + 1); seed(); fadeIn = FADE; o = 0; }
+      if (!switching) { setMode(nextIx === null ? modeIx + 1 : nextIx); nextIx = null; seed(); fadeIn = FADE; o = 0; }
     } else if (fadeIn) {
       fadeIn = Math.max(0, fadeIn - dt);
       o = 1 - fadeIn / FADE;
@@ -748,7 +769,7 @@
     if (running && visible) requestAnimationFrame(frame); else last = 0;
   }
   function start() { if (running && visible) { last = 0; requestAnimationFrame(frame); } }
-  function reset() { layout(); switching = 0; fadeIn = 0; canvas.style.opacity = ''; seed(); draw(); }
+  function reset() { layout(); if (nextIx !== null) { setMode(nextIx); nextIx = null; } switching = 0; fadeIn = 0; canvas.style.opacity = ''; seed(); draw(); }
 
   toggle.addEventListener('click', function () {
     running = !running;
@@ -756,6 +777,21 @@
     toggle.textContent = running ? L.pause : L.play;
     start();
   });
+  if (nav && SCENES.length > 1) {
+    nav.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-step')) { step(+b.getAttribute('data-step')); return; }
+      SCENES.forEach(function (m, i) { if (m.key === b.getAttribute('data-scene')) goTo(i); });
+    });
+    // Touch: swipe sideways over the animation.
+    var sx = 0, sy = 0;
+    canvas.addEventListener('touchstart', function (e) { sx = e.changedTouches[0].clientX; sy = e.changedTouches[0].clientY; }, { passive: true });
+    canvas.addEventListener('touchend', function (e) {
+      var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > 2 * Math.abs(dy)) step((dx < 0 ? 1 : -1) * (document.documentElement.dir === 'rtl' ? -1 : 1));
+    }, { passive: true });
+  }
   if (reduce) { toggle.textContent = L.play; toggle.setAttribute('aria-pressed', 'true'); }
 
   if ('IntersectionObserver' in window) {
