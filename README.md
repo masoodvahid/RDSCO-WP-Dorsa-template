@@ -31,7 +31,7 @@ The front page is built from core blocks with these classes (all editable in the
 | Class | Use |
 |---|---|
 | `rds-slogan` | paragraph under a heading, set as a tagline |
-| `rds-goals` › `rds-goal rds-i-NAME` (heading + paragraph) | numbered goals with a large moving shape; title and text swap sides on every other row |
+| `rds-goals` › `rds-goal rds-i-NAME` (heading + paragraph) | goals as inspection panels: an animated technical view (`assets/img/goals/`) for `rds-i-recycle`, `rds-i-leaf`, `rds-i-shield` and `rds-i-trend`; other icons show on the same plate |
 | `rds-story` (list, `<strong>year</strong> text` per item) | timeline with a centre line that fills while scrolling |
 | `rds-logos` | row of customer logos (image blocks) or names (list items) |
 | `rds-sys` › `rds-sys__item` (heading with a link + paragraph) | systems of a solution stage, each card linked to its product |
